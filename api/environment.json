@@ -1,0 +1,34 @@
+{
+  "id": "f7383841-09bf-4904-a93c-c7d21e3adee5",
+  "name": "Restful-booker (secrets blank)",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "https://restful-booker.herokuapp.com",
+      "enabled": true
+    },
+    {
+      "key": "webUrl",
+      "value": "https://automationintesting.online",
+      "enabled": true
+    },
+    {
+      "key": "webRoomId",
+      "value": "1",
+      "enabled": true
+    },
+    {
+      "key": "username",
+      "value": "",
+      "enabled": true,
+      "type": "secret"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "enabled": true,
+      "type": "secret"
+    }
+  ],
+  "_postman_variable_scope": "environment"
+}

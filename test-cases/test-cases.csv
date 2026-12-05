@@ -1,1 +1,82 @@
-ID,Area,Title,Preconditions,Steps,Test Data,Expected Result,Priority,Type,Layer,Automate First,Why Automate
+ID,Area,Title,Preconditions,Steps,Test Data,Expected Result,Priority,Type,Layer,Automate First,Why Automate,Result (05-Dec-2026),Evidence / Bug
+TC-01,Home - Rooms,"Room cards show image, type, price, description, features and Book now",Home page reachable,"1. Open https://automationintesting.online
+2. Scroll to Our Rooms",-,"Every room card shows a loaded image, room type, price per night, description, feature icons and a Book now button",P1,Positive,UI,,,Partial: seeded rooms OK; rooms created by admin show a broken image and placeholder text 'Please enter a description for this room',EXP-A-08
+TC-02,Home - Availability,Empty state when no room is free for the chosen dates,All rooms booked for the chosen dates,"1. Open https://automationintesting.online
+2. Enter check-in/check-out for dates when every room is booked
+3. Click Check Availability","Check-in 05/12/2026, Check-out 06/12/2026",A clear message such as 'No rooms available for these dates' with a hint to change dates,P2,Edge,UI,,,"Fail: Our Rooms section is completely blank; API returned {""rooms"":[]}","EXP-C-01, EXP-C-03, EXP-C-05, EXP-C-06"
+TC-03,Booking - Confirmation,"Confirmation shows guest name, room, dates, total and a booking reference",Room free for chosen dates,"1. Book a room with valid data
+2. Read the confirmation panel","Test / Guest / test.guest@example.com / 01234567890, 10-12 Dec","Confirmation lists booking reference, guest name, room, dates and total price",P2,Positive,UI,,,"Fail: only the dates are shown (no reference, name or total)",EXP-A-07
+TC-04,Admin - Login page,Login page header shows no Logout button before login,Logged out,"1. Open https://automationintesting.online/admin in a fresh/incognito window
+2. Look at the header",-,Header shows only Front Page link; Logout appears only after a successful login,P4,Negative,UI,,,Fail: Logout button visible before login (seen 3 times),"EXP-B-01, EXP-B-02, EXP-B-27 / BUG-WEB-10"
+TC-05,Admin - Rooms (mobile),Admin room table is readable on a phone-sized screen,Logged in as admin,"1. DevTools device mode, Galaxy Z Fold 6 / 400px
+2. Open /admin/rooms",-,Each room is shown as one readable row/card with labels next to values,P3,Edge,UI,,,"Fail: headers listed first, values below; values can't be matched to columns",EXP-B-M01
+TC-06,Booking - Validation,Validation messages name the field and appear next to it,"Room page open, booking form visible","1. Leave all guest fields empty
+2. Click Reserve Now",All fields empty,"Each invalid field is highlighted with a message naming it, e.g. 'Phone must be 11-21 digits'",P2,Negative,UX,,,"Fail: generic list e.g. 'size must be between 11 and 21', 'must not be empty', duplicates; no field named","EXP-A-06, EXP-A-09 / BUG-WEB-04"
+TC-07,Booking - Unavailable dates,Booking dates that were just taken shows a friendly message,Room already booked for the dates,"1. Book room 1 for chosen dates
+2. Open same room/dates again and submit a valid form","Same room, same dates",Message 'These dates are no longer available' and the guest stays on the page,P1,Negative,UX,,,Fail: API 409 and whole page replaced by 'This page couldn't load',"EXP-A-24, EXP-A-14 / BUG-WEB-02"
+TC-08,Contact - Validation,Contact form explains message length rule and keeps the typed data,"Home page, contact form","1. Fill all fields with a message of 19 characters
+2. Submit",Message 'Testing for assesem' (19 chars),Error 'Message must be between 20 and 2000 characters'; typed values kept,P3,Negative,UX,,,Pass,EXP-A-01
+TC-09,Admin - Report booking,Failed admin booking explains why,"Logged in as admin, room 101 has bookings 1-6 Dec","1. Report page: drag across 1-6 Dec
+2. Enter names, room 101
+3. Book","Admin / Amdin, room 101",Clear reason e.g. 'Room 101 is already booked on these dates',P3,Negative,UX,,,Fail: only 'Failed to create booking' (409),"EXP-B-32, EXP-B-33"
+TC-10,Admin - Branding,Saving branding shows success or a clear error,Logged in as admin,"1. Open Branding
+2. Click Submit without changing anything",Existing values,Either 'Saved' or a visible field error,P2,Negative,UX,,,"Fail: 400 returned, nothing shown on screen","EXP-B-51, EXP-B-52 / BUG-WEB-08"
+TC-11,Booking - Happy path,Guest books an available room with valid data,Room 1 free for chosen dates,"1. https://automationintesting.online/reservation/1?checkin=2026-12-10&checkout=2026-12-12
+2. Select 2 nights
+3. Fill valid data
+4. Reserve Now",Test / Guest / test.guest@example.com / 01234567890,201 Created; 'Booking Confirmed' with the dates; booking visible in admin,P0,Positive,Functional,Yes,Core revenue flow; must be checked on every build,Pass (booking confirmed; admin check not repeated because of data reset),"EXP-A-07, EXP-A-requests.txt #4"
+TC-12,Booking - Double booking,Same room cannot be booked twice for overlapping dates,TC-11 done,"1. Book room 1 for 10-12 Dec
+2. Book room 1 again for 10-12 Dec",Second guest data,Second booking rejected; room shows Unavailable for those nights,P0,Negative,Functional,Yes,Double booking is the top business risk; cheap to check via API,"Pass on server (409) - but UI crashes, see TC-07","EXP-A-24, EXP-A-25"
+TC-13,Home - Availability,Availability search hides rooms already booked for those dates,Rooms 1 and 3 booked for 5-6 Dec,1. Home: Check Availability 05/12 - 06/12,-,Only rooms free on those nights are listed,P1,Positive,Functional,,,Pass,EXP-A-26
+TC-14,Booking - Past dates,Past dates cannot be selected on the calendar,Room page open,"1. Open room 1
+2. Try clicking days before today",Today 05-Dec-2026,Past days disabled/greyed and not selectable,P1,Negative,Functional,,,Pass,EXP-A-11
+TC-15,Booking - Email,Email format is validated,"Room page, booking form","1. Fill valid data but email 'abc'
+2. Reserve",abc; abcdefghijk,Rejected: 'must be a well-formed email address',P2,Negative,Functional,,,Pass,"EXP-A-15, EXP-A-19"
+TC-16,Admin - Login,Admin login works with valid and fails with invalid credentials,Logged out,"1. /admin
+2. Login admin/password
+3. Logout, login admin/wrong",admin/password; admin/wrong,Valid -> admin Rooms page; invalid -> 'Invalid credentials' (401),P0,Positive,Functional,Yes,Gate to every admin test; fast and stable,Pass,"EXP-B-01, EXP-B-03"
+TC-17,Admin - Rooms,Admin creates a room and it appears in the list,Logged in,"1. Rooms: number 999, Single, price 100, all features
+2. Create",999 / Single / 100,Room listed with the entered values,P1,Positive,Functional,,,Pass,"EXP-B-05, EXP-B-06"
+TC-18,Admin - Rooms,Room number must be unique,Room 999 exists,1. Create another room with number 999,999 / Single / 11,Rejected: 'Room number already exists',P2,Negative,Functional,,,Fail: second room 999 created,"EXP-B-10, EXP-B-03 / BUG-WEB-07"
+TC-19,Admin - Rooms,Room price must be at least 1,Logged in,"1. Create room with price 0
+2. Then with -50",0; -50,Rejected with a price error,P2,Negative,Functional,,,Pass (message doesn't name the field),"EXP-B-08, EXP-B-09"
+TC-20,Admin - Rooms / Bookings,Editing a room price does not change existing bookings,Room 999 has a booking at 100,"1. Open room 999 (bookings listed)
+2. Edit price 100 -> 50
+3. Update",Price 50,Existing booking keeps the price agreed at booking time (100),P1,Negative,Functional,Yes,Money rule that is silent when broken; regression-prone,Fail: booking price changed to 50,"EXP-B-11, EXP-B-14, EXP-B-15 / BUG-WEB-05"
+TC-21,Admin - Rooms / Bookings,A room with future bookings cannot be deleted without warning,Room 999 has a booking 5-6 Dec,"1. Rooms list
+2. Click x on room 999
+3. Open /admin/room/<id>",-,"Deletion blocked, or confirmation that lists affected bookings and notifies guests",P1,Negative,Functional,,,Fail: deleted immediately; booking shown with price 0 then disappeared,"EXP-B-22, EXP-B-23 / BUG-WEB-06"
+TC-22,Admin - Messages,Unread counter decreases when a message is opened,Unread messages exist,"1. Messages
+2. Note counter
+3. Open unread messages one by one",-,Counter decreases by 1 per opened message; message no longer bold,P3,Positive,Functional,,,Pass (5 -> 3 -> 2),"EXP-B-17, EXP-B-18, EXP-B-20"
+TC-23,Booking - Dates,Checkout before check-in cannot be booked and price is never negative,-,"1. Open https://automationintesting.online/reservation/1?checkin=2027-03-15&checkout=2027-03-12
+2. Read price summary
+3. Fill valid form, Reserve",15-Mar-2027 -> 12-Mar-2027,Dates rejected before the form; no negative nights/price; Reserve disabled,P1,Negative,Negative/Edge,Yes,Boundary rule; also needs an API-level check,"Fail: 'GBP100 x -3 nights = GBP-300, Total GBP-260'; Reserve active; submit -> 409 and page crash","EXP-A-12, EXP-A-14 / BUG-WEB-01"
+TC-24,Booking - Phone,Phone accepts only digits (and +) within 11-21 characters,Room page,"1. Valid data but phone 'abcdefghijk'
+2. Reserve",abcdefghijk; gfhdfghx@%$@%,Rejected: phone must contain digits only,P2,Negative,Negative/Edge,Yes,Simple data-driven validation check,Fail: booking confirmed (201),"EXP-A-23, EXP-B-19 / BUG-WEB-03"
+TC-25,Booking - First name,First name length boundary 3-18,Room page,"1. First name 'ab' -> Reserve
+2. First name 'abc' -> Reserve","ab (2), abc (3)","2 chars rejected, 3 accepted",P3,Edge,Negative/Edge,,,Pass,"EXP-A-17, EXP-A-18"
+TC-26,Booking - Phone length,Phone length boundary 11-21,Room page,"1. Phone with 10 digits
+2. Phone with 11 digits",9187316712; 01234567890,"10 rejected, 11 accepted",P3,Edge,Negative/Edge,,,Pass,"EXP-A-09, EXP-A-07"
+TC-27,Booking - Double click,Double-clicking Reserve creates only one booking and sends one request,Room free,"1. Fill valid form
+2. Double-click Reserve Now quickly",-,Button disabled after first click; one request; one booking,P2,Edge,Negative/Edge,,,Partial: two requests sent (201 then 409); server prevented the duplicate,EXP-A-25
+TC-28,Admin - Rooms,"Invalid room number (letters / 39 digits) gives a validation message, not a server error",Logged in,"1. Create room number 'ABCHHJE'
+2. Create room number with 39 digits",ABCHHJE; 111111111111111111111111194875971394949,"400 with a clear message, e.g. 'Room number must be up to 5 digits'",P3,Negative,Negative/Edge,,,Fail: 500 'An unexpected error occurred',EXP-B-41 to EXP-B-44 / BUG-WEB-12
+TC-29,Booking / Contact - Text,Very long text and special characters in names are handled,Room page / contact form,"1. First name 120 chars
+2. Name with <b>hi</b> and emoji
+3. Submit",120x 'a'; <b>hi</b>; emoji,Length rule enforced; markup shown as text (not rendered); no layout break in admin,P3,Edge,Negative/Edge,,,Not run (planned). Related: long names/subjects from other testers break the admin message list,EXP-B-17
+TC-30,Admin -> Public,Room price change in admin appears on the public site,Logged in; public page open in second tab,"1. Admin: change room 101 price 100 -> 120
+2. Refresh public home and room page
+3. Set price back",120,Public card and room page show GBP120 straight away,P1,Positive,Integration,,,Not run,-
+TC-31,UI <-> API,API rejects the same invalid bookings that the UI blocks,Booking request captured from DevTools,"1. Copy POST /ui-api/booking as cURL
+2. Replay in Postman with past dates, checkout<checkin, letters in phone",See EXP-A-requests.txt,API returns 400 for every case the UI forbids,P0,Negative,Integration,Yes,UI-only validation can be bypassed; protects data integrity,Not run yet (Part 4). Already seen: phone letters accepted by API,EXP-A-requests.txt #6
+TC-32,Public -> Admin,Contact message reaches admin with the same data,-,"1. Submit contact form
+2. Admin > Messages > open it",Test User / test.user@example.com / 01234567890 / 'Session C check',"Same name, email, phone, subject and message in admin; counter +1",P1,Positive,Integration,Yes,Only channel for guest enquiries; regressions are silent,"Pass (payload = form, {success:true}, same data in admin, marked read)",EXP-C-34 to EXP-C-41
+TC-33,Accessibility,Images have correct alt text and form fields have labels,-,"1. Inspect room card images
+2. Inspect booking form inputs
+3. Tab through the form with keyboard",-,Alt text describes the right room; every input has a label; focus visible,P3,Negative,Non-functional,,,Fail: broken images on Double/Twin cards all have alt text 'Single Room',EXP-A-26 / BUG-WEB-11
+TC-34,Security basics,Admin is protected and errors don't expose internals,Logged out,"1. Incognito: open /admin/rooms
+2. Logout then Back
+3. Branding Submit and read the error response",-,Redirect to login; no data after logout; error bodies contain no class/stack details,P1,Negative,Non-functional,,,Partial: redirect and logout OK; branding error exposes Java class/method names,"EXP-B-27, EXP-B-29, EXP-B-52 / BUG-WEB-08"
+TC-35,Compatibility / Responsive,Public site works on common phone sizes,-,"1. DevTools device mode: iPhone 16 Pro Max, Galaxy Z Fold 6
+2. Check home, rooms, availability, contact",-,"No overflow, readable text, tappable controls",P2,Positive,Non-functional,,,Pass,"EXP-B-M03, EXP-B-M06"

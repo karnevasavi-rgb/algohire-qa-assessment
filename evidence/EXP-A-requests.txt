@@ -1,0 +1,34 @@
+Session A - requests captured from Chrome DevTools (Copy as cURL), 05-Dec-2026 ~13:00 IST
+Browser: Chrome 158, Linux. Browser fingerprint headers (sec-ch-ua, user-agent etc.) removed for readability.
+
+1) Availability check from home page (A1)
+curl 'https://automationintesting.online/ui-api/room?checkin=2026-12-10&checkout=2026-12-12'
+
+2) Room page loads (A2)
+curl 'https://automationintesting.online/ui-api/room'
+curl 'https://automationintesting.online/ui-api/branding'
+curl 'https://automationintesting.online/ui-api/report/room/1'      # booked dates used to paint "Unavailable" on the calendar
+
+3) Booking with EMPTY form (A3) -> 400, list of validation errors
+curl 'https://automationintesting.online/ui-api/booking' \
+  -H 'content-type: application/json' \
+  --data-raw '{"roomid":1,"firstname":"","lastname":"","depositpaid":false,"bookingdates":{"checkin":"2026-12-10","checkout":"2026-12-12"},"email":"","phone":""}'
+
+4) Valid booking (A4) -> success, UI shows "Booking Confirmed 2026-12-10 - 2026-12-12"
+curl 'https://automationintesting.online/ui-api/booking' \
+  -H 'content-type: application/json' \
+  --data-raw '{"roomid":1,"firstname":"Test","lastname":"Guest","depositpaid":false,"bookingdates":{"checkin":"2026-12-10","checkout":"2026-12-12"},"email":"test.guest@gmail.com","phone":"01234567890"}'
+
+Observation: the booking request sends NO price. The UI showed a total of GBP 240 (2 x 100 + 25 cleaning + 15 service)
+but nothing about price is sent or returned, and the confirmation shows only dates.
+
+5) Phone made of letters only (A9) - room 3, 10-12 Dec
+curl 'https://automationintesting.online/ui-api/booking' \
+  -H 'content-type: application/json' \
+  --data-raw '{"roomid":3,"firstname":"abc","lastname":"guest","depositpaid":false,"bookingdates":{"checkin":"2026-12-10","checkout":"2026-12-12"},"email":"abc@gmail.com","phone":"abcdefghijk"}'
+
+6) Phone made of letters only, room 1, TODAY 5-6 Dec (A9) -> 201 "Booking Confirmed" (see EXP-A-23)
+curl 'https://automationintesting.online/ui-api/booking' \
+  -H 'content-type: application/json' \
+  --data-raw '{"roomid":1,"firstname":"abcc","lastname":"aska","depositpaid":false,"bookingdates":{"checkin":"2026-12-05","checkout":"2026-12-06"},"email":"abc@gmail.com","phone":"abcdefghijk"}'
+   Re-submitting the same dates -> 409 twice, page replaced by "This page couldn't load" (EXP-A-24)

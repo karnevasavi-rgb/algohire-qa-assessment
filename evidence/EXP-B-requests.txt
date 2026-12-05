@@ -1,0 +1,33 @@
+Session B - admin requests captured from Chrome DevTools, 05-Dec-2026 ~13:38-13:45 IST, Chrome 158 on Linux.
+Session cookie values are replaced with <token> (never commit real tokens). Browser fingerprint headers removed.
+
+1) Admin creates a booking from the Report calendar - room 1, 1-6 Dec (overlaps existing bookings) -> 409 {"error":"Failed to create booking"}
+curl 'https://automationintesting.online/ui-api/booking' -H 'content-type: application/json' -b 'token=<token>' \
+  --data-raw '{"bookingid":0,"firstname":"Admin","lastname":"Amdin","depositpaid":true,"roomid":"1","bookingdates":{"checkin":"2026-12-01","checkout":"2026-12-06"}}'
+
+2) Admin creates a booking - room 2, 1-6 Dec (check-in 4 days in the PAST). UI kept showing "Failed to create booking",
+   but the booking "vkn nej 01/12/2026-06/12/2026" then appears on room 102 (EXP-B-36, EXP-B-39)
+curl 'https://automationintesting.online/ui-api/booking' -H 'content-type: application/json' -b 'token=<token>' \
+  --data-raw '{"bookingid":0,"firstname":"vkn","lastname":"nej","depositpaid":false,"roomid":"2","bookingdates":{"checkin":"2026-12-01","checkout":"2026-12-06"}}'
+   Note: roomid is sent as a STRING ("2"), not a number.
+
+3) Create room with a 39-digit room number -> 500 {"errors":["An unexpected error occurred"]}
+curl 'https://automationintesting.online/ui-api/room' -H 'content-type: application/json' -b 'token=<token>' \
+  --data-raw '{"roomName":"111111111111111111111111194875971394949","type":"Single","accessible":false,"description":"Please enter a description for this room","image":"https://www.mwtestconsultancy.co.uk/img/room1.jpg","roomPrice":"11","features":[]}'
+
+4) Create room with letters as room number -> 500 {"errors":["An unexpected error occurred"]}
+curl 'https://automationintesting.online/ui-api/room' -H 'content-type: application/json' -b 'token=<token>' \
+  --data-raw '{"roomName":"ABCHHJE","type":"Single","accessible":false,"description":"Please enter a description for this room","image":"https://www.mwtestconsultancy.co.uk/img/room1.jpg","roomPrice":"11","features":[]}'
+
+5) Branding page: Submit pressed WITHOUT changing anything -> 400. Nothing is shown on screen.
+curl 'https://automationintesting.online/ui-api/branding' -X PUT -H 'content-type: application/json' -b 'token=<token>' \
+  --data-raw '{"address":{"county":"Dilbery","line1":"Shady Meadows B&B","line2":"Shadows valley","postCode":"N1 1AA","postTown":"Newingtonfordburyshire"},"contact":{"email":"fake@fakeemail.com","name":"Shady Meadows B&B","phone":"012345678901"},"description":"Welcome to Shady Meadows, ...","directions":"Welcome to Shady Meadows, ...","logoUrl":"/images/rbp-logo.jpg","map":{"latitude":52.6351204,"longitude":1.2733774},"name":"Shady Meadows B&B"}'
+Response (400):
+{
+    "error": "BAD_REQUEST",
+    "errorCode": 400,
+    "errorMessage": "Validation failed for argument [0] in public org.springframework.http.ResponseEntity<?> com.automationintesting.api.BrandingController.updateBranding(com.automationintesting.model.db.Branding,java.lang.String) throws java.sql.SQLException: [Field error in object 'branding' on field 'logoUrl': rejected value [/images/rbp-logo.jpg]; codes [URL.branding.logoUrl,URL.logoUrl,URL.java.lang.String,URL]; ... default message [Url should be a correct url format]] ",
+    "fieldErrors": [ "Url should be a correct url format" ]
+}
+Observations: (a) the site's OWN saved logo value is rejected, so branding can't be saved unless the logo is changed;
+(b) the error is not shown in the UI; (c) the response exposes internal Java class/method names and the framework (Spring) - an information-disclosure issue.
