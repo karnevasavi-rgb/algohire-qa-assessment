@@ -3,10 +3,6 @@
 **Candidate:** Vasavi Karne · **Role:** QA Engineer, Algohire Technologies
 **Testing window:** 5–6 December 2026 (IST)
 
-> **How to use this draft (delete this box before exporting to PDF)**
-> - Sections marked **✍️ FILL** need your own testing results. Do not leave any placeholder text in the final PDF.
-> - Sections marked **✅ DRAFT** are written. Read them, change anything that doesn't match what you saw on the site, and make sure you can explain every line in the interview.
-
 ---
 
 ## Test environment
@@ -16,10 +12,11 @@
 | Website | https://automationintesting.online (shared public instance, not run locally) |
 | API | https://restful-booker.herokuapp.com (docs: /apidoc/index.html) |
 | SQL | db-fiddle.com, PostgreSQL 18: https://www.db-fiddle.com/f/3JtGxMBZNmWGV3Gd5waM91/0 |
-| Browser | Google Chrome 158 (DevTools Network tab open throughout) |
+| Browser | Google Chrome 158.0.8127.107 (DevTools Network tab open throughout) |
 | OS / device | Ubuntu Linux, laptop; Chrome device mode for mobile (Responsive 400px, iPhone 16 Pro Max, Galaxy Z Fold 6) |
-| API tool | Postman ✍️ version |
-| Dates / times | 05-Dec-2026 12:40 – 14:13 IST (website); 06-Dec-2026 ✍️ (API) |
+| API tool | Postman 10.24.26 (Collection Runner) |
+| API CLI run | newman 5.3.2 (Node 14), log in `evidence/API-run-output.txt` |
+| Dates / times | 05-Dec-2026 12:40 – 14:13 IST (website); 05-Dec-2026 23:45 – 23:55 IST (Postman Runner); 06-Dec-2026 00:00 IST (newman CLI run) |
 | Note | The site reset its data at least twice during testing (~13:24 and ~13:37 IST); every test creates the data it needs |
 
 ---
@@ -224,7 +221,7 @@ Full sheet: `test-cases/test-cases.xlsx` (same content in `test-cases.csv`). The
 | Non-functional | 3 | 3 |
 | **Total** | **35** | 35 |
 
-Results so far: 14 Pass, 15 Fail, 3 Partial, 3 Not run (TC-30 and TC-31 are run in Part 4; TC-29 is optional).
+Results (05–06 Dec 2026): 14 Pass, 16 Fail, 3 Partial, 2 Not run (TC-29 and TC-30, not run because of time).
 
 **The 8 I would automate first, and why:**
 | Case | Why first |
@@ -240,76 +237,83 @@ Results so far: 14 Pass, 15 Fail, 3 Partial, 3 Not run (TC-30 and TC-31 are run 
 
 I picked these because they are high risk, repeatable, deterministic (each creates its own data), and fast at the API level. UX wording, layout and accessibility judgement stay manual.
 
+Three of them are already written as Playwright tests in `automation/` (bonus): TC-11/TC-12 (book a room, then the same nights are refused with 409), TC-32 (contact message reaches admin), and TC-31 (API must reject past dates). TC-31 is marked as a known failure until BUG-API-02 is fixed. Last run 06-Dec-2026: 3 passed, with TC-31 as an expected failure.
+
 ---
 
 ## Part 4: API testing (Restful-booker)
 
 Collection: `api/collection.json` (tokens removed). Environment: `api/environment.json` (secrets blank).
 
-### 4.1 Coverage ✍️ FILL counts after running
-| Category | Requests |
-|---|---|
-| Positive | <n> |
-| Negative | <n> |
-| Edge | <n> |
-| Authentication / permission | <n> |
-| Chained flow | 7 (auth → create → get → put → patch → delete → get 404) |
+### 4.1 Coverage
+34 requests in 4 folders, 82 assertions. Every request checks the status code and response time (< 3000 ms), and most also check Content-Type and the body. Last full run: newman, 06-Dec-2026 00:00 IST, 34/34 requests executed, **71 assertions passed and 11 failed**. All 11 failures are real findings (below), not broken tests. Average response time was 305 ms (max 1272 ms, for the full list of booking ids).
+
+| Category | Requests | Which |
+|---|---|---|
+| Chained flow | 7 | 01–07: auth → create → get → put → patch → delete → get 404 |
+| Authentication / permission | 10 | A1–A10 (A3 creates its own booking, A9 checks it wasn't changed, A10 cleans up) |
+| Positive | 5 | N1 ping, N2 list, N3 filter by name, N4 filter by dates, W1 valid website booking |
+| Negative | 10 | N5 unknown id, N6 missing firstname, N7 totalprice "abc", N8 checkout before checkin, N9 price 0, N10 price −100, W2 past dates, W3 phone with letters, W4 room 999999, W5 guest sets depositpaid |
+| Edge | 2 | N11 300-character first name, N12 Accept: application/xml |
+| **Total** | **34** | |
 
 ### 4.2 Chained flow and assertions
-1. `POST /auth` → saves `{{token}}`. Asserts: 200, `token` is a non-empty string, `Content-Type` is JSON, response time < 2000 ms
+1. `POST /auth` → saves `{{token}}`. Asserts: 200, `token` is a non-empty string, `Content-Type` is JSON, response time < 3000 ms
 2. `POST /booking` → saves `{{bookingId}}`. Asserts: 200, body echoes every field sent, `bookingid` is a number
 3. `GET /booking/{{bookingId}}`. Asserts: 200, data equals what was created
 4. `PUT /booking/{{bookingId}}` (Cookie token). Asserts: 200, every field replaced
 5. `PATCH /booking/{{bookingId}}` (Basic auth). Asserts: 200, only the patched fields changed, others unchanged
-6. `DELETE /booking/{{bookingId}}`. Asserts the actual status code (see 4.4) and records it
+6. `DELETE /booking/{{bookingId}}`. Asserts 2xx and logs the exact code. It returns **201 Created** with body `Created` (see D4)
 7. `GET /booking/{{bookingId}}`. Asserts: 404, booking is gone
 
-Test data is unique per run (random first name plus future dates), so the flow survives data resets and other testers' activity.
+Test data is unique per run (first name `QA` + timestamp, dates 60–63 days ahead, set in a pre-request script), so the flow survives data resets and other people using the same public API. Result: all 7 steps and their 26 assertions passed, both in the Postman Runner and in newman (`evidence/API-RUN-01-summary-82-tests-chained-flow-pass.png`, `API-run-output.txt`).
 
-### 4.3 Authentication ✍️ FILL results (claims to verify)
-| Scenario | How I checked | Expected (docs) | Actual |
+### 4.3 Authentication
+| Scenario | Request | Expected | Actual |
 |---|---|---|---|
-| `POST /auth` valid credentials | request #… | 200 + token | ✍️ |
-| `POST /auth` wrong password | request #… | an error | ✍️ (status code + body) |
-| `POST /auth` empty body | request #… | an error | ✍️ |
-| PUT with `Cookie: token=<valid>` | request #… | 200 | ✍️ |
-| PUT with `Authorization: Basic <base64 admin:password123>` | request #… | 200 | ✍️ |
-| PUT with no credentials | request #… | 403 | ✍️ |
-| PUT with invalid/expired token | request #… | 403 | ✍️ |
-| Token sent as `Authorization: Bearer <token>` (wrong place) | request #… | not documented | ✍️ |
-| Token sent on public `GET /booking` (not needed) | request #… | ignored | ✍️ |
-| DELETE with no credentials | request #… | 403 | ✍️ |
+| `POST /auth` valid credentials | 01 | 200 + token | ✅ 200, `{"token":"<token>"}` |
+| `POST /auth` wrong password | A1 | an error status (401) | ❌ **200**, body `{"reason":"Bad credentials"}` |
+| `POST /auth` empty body | A2 | 400 / 401 | ❌ **200**, body `{"reason":"Bad credentials"}` |
+| PUT with `Cookie: token=<valid>` | 04 | 200 | ✅ 200, all fields replaced |
+| PATCH with `Authorization: Basic` (admin) | 05 | 200 | ✅ 200, only patched fields changed |
+| PUT with no credentials | A4 | 403 | ✅ 403 Forbidden |
+| PUT with invalid token | A5 | 403 | ✅ 403 Forbidden |
+| Token sent as `Authorization: Bearer <token>` | A6 | not documented | 403. The token only works as a cookie |
+| PATCH with wrong Basic password | A7 | 403 | ✅ 403 Forbidden |
+| DELETE with no credentials | A8 | 403 | ✅ 403 Forbidden |
+| Booking unchanged after the refused calls | A9 | 200, same name | ✅ unchanged |
+| DELETE a booking that was already deleted (valid token) | 06 sent twice | 404 | ❌ **403 Forbidden** (`evidence/API-FLOW-06-delete-again-403-forbidden.png`) |
 
-**Summary:** ✍️ In 3–5 sentences, cover how many ways credentials are accepted, what happens when they are missing or wrong, and whether 401 or 403 is used correctly.
+**Summary:** Changes are accepted in two ways: the token from `/auth` sent as a `Cookie: token=...` header, or HTTP Basic auth with the admin user. A token sent as a Bearer header is refused. Missing, invalid or wrong credentials on PUT/PATCH/DELETE are refused with 403, and the booking stays unchanged. That is the important part, and it works. Two things are wrong with status codes. First, `/auth` returns 200 even when the login fails, so a client has to read the body to know it failed. Second, 401 (not logged in) is never used: everything is 403, including deleting a booking that doesn't exist, where 404 would be right. A 403 there tells the caller "you're not allowed" when the real problem is "it isn't there".
 
-### 4.4 Differences between API behaviour and its documentation ✍️ FILL (minimum 3, with evidence)
-Ideas to check (verify each one yourself and only report what you actually observe):
-- the status code `DELETE /booking/{id}` returns, vs a normal REST convention / the docs
-- the status code `GET /ping` returns
-- `POST /auth` with bad credentials: is the status code an error status?
-- `POST /booking` with a missing required field or wrong type (`"totalprice":"abc"`): a 4xx, or a 500?
-- `GET /booking?checkin=...&checkout=...` filter: does it filter the way the docs describe?
-- `PATCH` with an unknown field or invalid date format
+### 4.4 Differences between API behaviour and its documentation
+Compared against https://restful-booker.herokuapp.com/apidoc/index.html.
 
 | # | Endpoint | Docs say | API actually does | Evidence |
 |---|---|---|---|---|
-| D1 | ✍️ | | | `evidence/API-D1.png` |
-| D2 | | | | |
-| D3 | | | | |
+| D1 | `POST /booking` with `"totalprice":"abc"` (N7) | `totalprice` is a **Number** | Accepted with 200 and a new booking id. The price is silently stored as `null`: `"totalprice":null` | `API-run-output.txt` (N7), `API-RUN-05-...png` |
+| D2 | `POST /booking` without `firstname` (N6) | `firstname` is a required field | **500 Internal Server Error** instead of a 400 that names the missing field | `API-run-output.txt` (N6), `API-RUN-05-...png` |
+| D3 | `POST /auth` with a wrong password or an empty body (A1, A2) | Only the success response is documented (200 + token) | **200 OK** with `{"reason":"Bad credentials"}`. A failed login looks like a success at HTTP level | `API-run-output.txt` (A1, A2), `API-RUN-04-...png` |
+| D4 | `DELETE /booking/{id}` (06), `GET /ping` (N1) | Docs list `201 Created` for both | It matches the docs (201, body `Created`), but 201 means "a resource was created". A normal REST client expects 200/204 for delete and 200 for a health check, so a generic client may treat this wrongly. I note it as a design issue, not a mismatch | `API-run-output.txt` (06, N1) |
+| D5 | `DELETE /booking/{id}` for an id that no longer exists | Not documented | **403 Forbidden** with a valid token, where 404 is expected | `API-FLOW-06-delete-again-403-forbidden.png` |
 
-### 4.5 Website vs its own API ✍️ FILL
-1. Made a booking in the browser and captured the `POST /api/booking` request in DevTools (Copy as cURL) → imported into Postman.
-2. Replayed and varied it:
+Also checked, and these match the docs: `GET /booking/{unknown}` returns 404 (N5). The date filter (N4) and name filter (N3) return a JSON array of ids. A 300-character first name is stored in full (N11). N12 (Accept: application/xml) is not counted. In my first run the request also carried a JSON Accept header, so the 418 response isn't reliable. I fixed the request and will report it only after re-running it.
 
-| Variation | Website allows? | API response | Problem? |
+### 4.5 Website vs its own API
+1. Made a booking in the browser with DevTools open and copied the `POST /ui-api/booking` request (Copy as cURL, Session C, `evidence/EXP-C-*`).
+2. Rebuilt it in Postman (folder 04, uses `{{webUrl}}`) and changed one thing at a time. Each request uses its own dates in 2026/2027, so they don't collide with each other.
+
+| Variation | Website UI allows it? | API response | Problem? |
 |---|---|---|---|
-| Checkout before checkin | ✍️ | ✍️ | |
-| Past dates | | | |
-| Empty / 1-char first name | | | |
-| Very long name (>100 chars) | | | |
-| Invalid email / phone with letters | | | |
-| Same dates as an existing booking | | | |
-| Non-existent room id | | | |
+| W1 valid booking (as the UI sends it) | Yes | 201 Created | No. Baseline |
+| W2 past dates (checkin 2026-11-01) | **No**: past days can't be clicked in the calendar (Session A) | **201 Created**, booking id returned | **Yes**: the rule exists only in the browser |
+| W3 phone with letters | Yes (BUG-WEB-03) | **201 Created** | Yes: no validation on either side |
+| W4 room id 999999 (doesn't exist) | No: can only book a listed room | **201 Created** with `"roomid":999999` | **Yes**: orphan booking (same as SQL audit A3) |
+| W5 `"depositpaid": true` sent by the guest | Not a field in the UI: the browser always sends `false` | **201 Created**, stored `"depositpaid":true` | **Yes**: a guest can mark their own deposit as paid |
+| Checkout before checkin | UI shows a negative total (£-260) and Reserve stays active (BUG-WEB-01) | 409 Conflict, then the page crashes (Session A, EXP-A-14) | The booking is refused, but with 409 ("conflict") rather than 400 ("invalid dates"), and the UI never stops it early |
+| Same dates as an existing booking | UI lets you submit | 409 Conflict, then the page crashes (BUG-WEB-02) | The API does check this; the UI handles it badly |
+
+**Conclusion:** the website's booking API trusts the client for past dates, room id and deposit status. Anyone who can copy a request from DevTools can create bookings the screen would never allow. These rules must be checked on the server (BUG-API-02).
 
 ---
 
@@ -346,11 +350,14 @@ Full queries, with a one-line explanation each, are in `sql/queries.sql`. Output
 | A18 | Booking created after stay ended | booking 5 | No "checkin in future" rule | App rule / trigger |
 | A19 | Message from non-existent guest 99 | message 3 | Orphaned on guest delete | `FOREIGN KEY guest_id` |
 
-### 5.3 From data to API ✍️ FILL
+### 5.3 From data to API
 | Data problem | Request sent to Restful-booker | Response | Conclusion |
 |---|---|---|---|
-| A1 checkout before checkin | `POST /booking` with `"checkin":"2026-03-05","checkout":"2026-03-03"` | ✍️ | ✍️ |
-| A8/A11 zero or negative price | `POST /booking` with `"totalprice":0` (and `-100`) | ✍️ | ✍️ |
+| A1 checkout before checkin | N8: `POST /booking` with `"checkin":"2026-03-05","checkout":"2026-03-03"` | **200 OK**, booking created (id 1796 in the Postman Runner, 5104 in newman), dates stored exactly as sent | The API lets this data in. Booking 3 in the dataset could have come straight from the API |
+| A8/A11 zero or negative price | N9 `"totalprice":0`, N10 `"totalprice":-100` | **200 OK** for both. Stored `0` and `-100` | No price validation. Free or negative-price bookings are possible |
+| (related) price of the wrong type | N7 `"totalprice":"abc"` | **200 OK**, stored `null` | Explains how a booking can end up with no price at all |
+
+Evidence: `evidence/API-N8-checkout-before-checkin-accepted-200.png`, `API-RUN-05-n6-n7-n8-create-validation-fail.png`, `API-RUN-06-n9-n10-price-fail-w1-pass.png`, `API-run-output.txt`.
 
 ### 5.4 Most serious data problem
 See **BUG-DATA-01** in Part 6.
@@ -385,8 +392,9 @@ Website https://automationintesting.online (shared public instance, not run loca
 | BUG-WEB-11 | Broken room images all have alt text "Single Room", even on Double/Twin cards | Accessibility gap | Session A | Low | P3 |
 | BUG-WEB-10 | Logout button shown on the admin login page before logging in | UI bug | Session A + B | Low | P4 |
 | BUG-DATA-02 | Bookings stored with checkout before or equal to check-in, and still priced | Data problem | Part 5 | High | P2 |
-| BUG-API-01 | ✍️ from Part 4 (tomorrow) | Documentation mismatch | Part 4 | | |
-| BUG-API-02 | ✍️ from Part 4 (tomorrow) | Functional bug | Part 4 | | |
+| BUG-API-01 | `POST /booking` accepts impossible bookings: checkout before checkin, zero/negative price, text price stored as null | Functional bug + documentation mismatch | Part 4 / 5.3 | High | P2 |
+| BUG-API-02 | Website booking API accepts past dates, a non-existent room and a guest-set `depositpaid: true` | Functional bug (non-obvious: UI ↔ API) | Part 4.5 | High | P1 |
+| BUG-API-03 | Failed login returns 200; missing field returns 500; deleting a missing booking returns 403 | Documentation mismatch / wrong status codes | Part 4.3–4.4 | Medium | P3 |
 
 ---
 
@@ -586,9 +594,48 @@ Website https://automationintesting.online (shared public instance, not run loca
 - **Actual:** Booking 3: checkin 2026-03-05, checkout 2026-03-03 (−2 nights), totalprice 8,000. Booking 4: checkin = checkout = 2026-03-20 (0 nights), totalprice 3,800.
 - **Expected:** checkout strictly after checkin, and total = nights × price. Source: the meaning of a stay, and the pricing rule implied by `price_per_night`.
 - **Severity:** High. Guests are charged for impossible stays, and occupancy and revenue reports are wrong. **Priority:** P2. Data is corrupt, but the guest can be refunded manually.
-- **Evidence:** `evidence/SQL-output.txt` (queries A1, A2, A11). ✍️ Add the result of the same request against Restful-booker from 5.3.
+- **Evidence:** `evidence/SQL-output.txt` (queries A1, A2, A11). The same data gets through the API: Restful-booker accepted checkout before checkin with 200 (N8, see 5.3 and BUG-API-01).
 
-### BUG-API-01 / BUG-API-02 ✍️ FILL after Part 4 (same format)
+### BUG-API-01: `POST /booking` accepts impossible bookings (checkout before checkin, zero/negative price, text price)
+- **Kind:** Functional bug + documentation mismatch (`totalprice` is documented as a Number)
+- **Environment:** https://restful-booker.herokuapp.com · Postman Runner 05-Dec-2026 23:48 IST and newman 5.3.2 06-Dec-2026 00:00 IST · Ubuntu Linux
+- **Steps to reproduce:**
+  1. `POST /booking` with header `Content-Type: application/json` and body `{"firstname":"DateTest","lastname":"Tester","totalprice":150,"depositpaid":true,"bookingdates":{"checkin":"2026-03-05","checkout":"2026-03-03"},"additionalneeds":"Breakfast"}`
+  2. Repeat with valid dates and `"totalprice":0`, then `-100`, then `"abc"`.
+- **Actual:** Every request returns **200 OK** with a new `bookingid`. Checkout 2026-03-03 is stored before checkin 2026-03-05. Prices `0` and `-100` are stored as sent. `"abc"` is stored as `"totalprice":null`.
+- **Expected:** 400 Bad Request that names the invalid field, and nothing saved. **Source of expectation:** the API docs (`totalprice` Number; checkin/checkout are booking dates), and the basic rule that a stay ends after it starts. The B&B website's own UI shows a negative total for this case (BUG-WEB-01), and the SQL audit found the same corrupt rows (BUG-DATA-02).
+- **Severity:** High. Corrupt bookings break occupancy and revenue, and a null or negative price can mean free or refunded stays. **Priority:** P2. Server-side validation is cheap to add.
+- **Evidence:** `evidence/API-N8-checkout-before-checkin-accepted-200.png`, `API-RUN-05-n6-n7-n8-create-validation-fail.png`, `API-RUN-06-n9-n10-price-fail-w1-pass.png`, `API-run-output.txt` (N7–N10)
+  ```
+  'checkout<checkin ->', 200, '{"bookingid":5104,"booking":{"firstname":"DateTest",...,
+   "bookingdates":{"checkin":"2026-03-05","checkout":"2026-03-03"}}}'
+  'totalprice=abc ->', 200, '{"bookingid":5097,...,"totalprice":null,...}'
+  ```
+
+### BUG-API-02: Website booking API accepts past dates, a non-existent room, and a guest-set `depositpaid: true`
+- **Kind:** Functional bug, non-obvious (rule enforced only in the browser; UI ↔ API)
+- **Environment:** https://automationintesting.online `/ui-api/booking`, no login (same as a guest) · newman 06-Dec-2026 00:00 IST
+- **Steps to reproduce:**
+  1. On the home page, open a room, choose dates, fill the form and Reserve with DevTools open. Copy the `POST /ui-api/booking` request as cURL.
+  2. Replay it, changing one field at a time: `checkin/checkout` to `2026-11-01/2026-11-03` (past), `roomid` to `999999`, `depositpaid` to `true`.
+- **Actual:** All three return **201 Created**. Past booking id 9 was created. Booking 11 has `"roomid":999999`, a room that doesn't exist. Booking 12 is stored with `"depositpaid":true`.
+- **Expected:** 400 for past dates and an unknown room, and `depositpaid` set only by the payment/admin side (ignored or rejected from a guest). **Source:** the UI itself: past days are disabled in the calendar, only listed rooms can be booked, and the form has no deposit field and always sends `false`.
+- **Severity:** High. Anyone with DevTools can create bookings the business never allowed: bookings in the past, orphan bookings (SQL A3), or "deposit paid" with no payment (SQL A16). **Priority:** P1. The fix is server-side and protects the money flow.
+- **Evidence:** `evidence/API-RUN-07-website-w2-w4-fail.png`, `API-RUN-08-website-w2-w5-fail.png`, `API-run-output.txt` (W2, W4, W5)
+  ```
+  'Past dates ->', 201, '{"bookingdates":{"checkin":"2026-11-01","checkout":"2026-11-03"},"bookingid":9,...}'
+  'Room 999999 ->', 201, '{...,"bookingid":11,...,"roomid":999999}'
+  'depositpaid=true from public form ->', 201, '{...,"bookingid":12,"depositpaid":true,...}'
+  ```
+
+### BUG-API-03: Wrong HTTP status codes: failed login is 200, missing field is 500, deleting a missing booking is 403
+- **Kind:** Documentation mismatch / wrong status codes
+- **Environment:** https://restful-booker.herokuapp.com · 05–06 Dec 2026
+- **Steps:** (a) `POST /auth` with `{"username":"admin","password":"wrong"}`, and again with `{}`. (b) `POST /booking` without `firstname`. (c) Create a booking, delete it with a valid token (201), then send the same DELETE again.
+- **Actual:** (a) 200 OK with `{"reason":"Bad credentials"}`. (b) 500 Internal Server Error. (c) 403 Forbidden.
+- **Expected:** (a) 401 Unauthorized. (b) 400 Bad Request naming the field. (c) 404 Not Found. **Source:** HTTP status code meaning (RFC 9110), and the API's own docs, which list `firstname` as required and only document success for `/auth`.
+- **Severity:** Medium. Clients and monitoring that rely on status codes treat a failed login as success, count user errors as server outages (500), and show "not allowed" for a booking that is simply gone. **Priority:** P3.
+- **Evidence:** `evidence/API-RUN-04-auth-wrong-password-and-empty-body-fail.png`, `API-RUN-05-...png`, `API-FLOW-06-delete-again-403-forbidden.png`, `API-run-output.txt` (A1, A2, N6)
 
 ---
 

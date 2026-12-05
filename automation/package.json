@@ -1,0 +1,14 @@
+{
+  "name": "algohire-qa-automation",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "author": "",
+  "license": "ISC",
+  "description": "Playwright tests for the B&B site (Algohire QA take-home)",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

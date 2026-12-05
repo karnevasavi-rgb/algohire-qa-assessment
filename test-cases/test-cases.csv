@@ -69,7 +69,7 @@ TC-30,Admin -> Public,Room price change in admin appears on the public site,Logg
 2. Refresh public home and room page
 3. Set price back",120,Public card and room page show GBP120 straight away,P1,Positive,Integration,,,Not run,-
 TC-31,UI <-> API,API rejects the same invalid bookings that the UI blocks,Booking request captured from DevTools,"1. Copy POST /ui-api/booking as cURL
-2. Replay in Postman with past dates, checkout<checkin, letters in phone",See EXP-A-requests.txt,API returns 400 for every case the UI forbids,P0,Negative,Integration,Yes,UI-only validation can be bypassed; protects data integrity,Not run yet (Part 4). Already seen: phone letters accepted by API,EXP-A-requests.txt #6
+2. Replay in Postman with past dates, checkout<checkin, letters in phone",See EXP-A-requests.txt,API returns 400 for every case the UI forbids,P0,Negative,Integration,Yes,UI-only validation can be bypassed; protects data integrity,Fail,"BUG-API-02; API-RUN-07, API-RUN-08, API-run-output.txt (W2 past dates 201, W3 phone letters 201, W4 room 999999 201, W5 depositpaid true 201)"
 TC-32,Public -> Admin,Contact message reaches admin with the same data,-,"1. Submit contact form
 2. Admin > Messages > open it",Test User / test.user@example.com / 01234567890 / 'Session C check',"Same name, email, phone, subject and message in admin; counter +1",P1,Positive,Integration,Yes,Only channel for guest enquiries; regressions are silent,"Pass (payload = form, {success:true}, same data in admin, marked read)",EXP-C-34 to EXP-C-41
 TC-33,Accessibility,Images have correct alt text and form fields have labels,-,"1. Inspect room card images

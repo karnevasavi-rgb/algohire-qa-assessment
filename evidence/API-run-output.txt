@@ -1,0 +1,342 @@
+newman
+
+Algohire QA - Restful-booker + B&B website
+
+❏ 01 Chained flow (token -> create -> read -> put -> patch -> delete -> 404)
+↳ 01 Get token
+  POST https://restful-booker.herokuapp.com/auth [200 OK, 778B, 825ms]
+  ✓  Response time < 3000 ms
+  ✓  Content-Type is JSON
+  ✓  Status 200
+  ✓  Token is a non-empty string
+
+↳ 02 Create booking
+  POST https://restful-booker.herokuapp.com/booking [200 OK, 962B, 235ms]
+  ✓  Response time < 3000 ms
+  ✓  Content-Type is JSON
+  ✓  Status 200
+  ✓  bookingid is a number
+  ✓  Body echoes what was sent
+
+↳ 03 Read booking back
+  GET https://restful-booker.herokuapp.com/booking/2775 [200 OK, 929B, 215ms]
+  ✓  Response time < 3000 ms
+  ✓  Content-Type is JSON
+  ✓  Status 200
+  ✓  Same data as created
+
+↳ 04 Update booking (PUT, cookie token)
+  PUT https://restful-booker.herokuapp.com/booking/2775 [200 OK, 935B, 221ms]
+  ✓  Response time < 3000 ms
+  ✓  Content-Type is JSON
+  ✓  Status 200
+  ✓  All fields replaced
+
+↳ 05 Partial update (PATCH, basic auth)
+  PATCH https://restful-booker.herokuapp.com/booking/2775 [200 OK, 931B, 219ms]
+  ✓  Response time < 3000 ms
+  ✓  Content-Type is JSON
+  ✓  Status 200
+  ✓  Patched fields changed
+  ✓  Other fields unchanged
+
+↳ 06 Delete booking
+  DELETE https://restful-booker.herokuapp.com/booking/2775 [201 Created, 743B, 226ms]
+  ✓  Response time < 3000 ms
+  ✓  Delete succeeds (2xx)
+  ┌
+  │ 'DELETE returned', 201, 'Created', '- body:', 'Created
+  │ '
+  └
+
+↳ 07 Confirm booking is gone
+  GET https://restful-booker.herokuapp.com/booking/2775 [404 Not Found, 747B, 227ms]
+  ✓  Response time < 3000 ms
+  ✓  Status 404
+
+❏ 02 Authentication & permission
+↳ A1 Auth - wrong password
+  POST https://restful-booker.herokuapp.com/auth [200 OK, 771B, 233ms]
+  ✓  Response time < 3000 ms
+  ✓  No token returned
+  1. Error status (4xx) for bad credentials
+  ┌
+  │ 'Bad credentials ->', 200, '{"reason":"Bad credentials
+  │ "}'
+  └
+
+↳ A2 Auth - empty body
+  POST https://restful-booker.herokuapp.com/auth [200 OK, 771B, 230ms]
+  ✓  Response time < 3000 ms
+  ✓  No token returned
+  2. Error status (4xx)
+
+↳ A3 Setup - create booking for permission tests
+  POST https://restful-booker.herokuapp.com/booking [200 OK, 947B, 225ms]
+  ✓  Status 200
+
+↳ A4 PUT with no credentials
+  PUT https://restful-booker.herokuapp.com/booking/2815 [403 Forbidden, 751B, 224ms]
+  ✓  Response time < 3000 ms
+  ✓  Status 403 (docs) - refused
+
+↳ A5 PUT with invalid token
+  PUT https://restful-booker.herokuapp.com/booking/2815 [403 Forbidden, 755B, 224ms]
+  ✓  Response time < 3000 ms
+  ✓  Status 403 - refused
+
+↳ A6 PUT with token as Bearer header (wrong place)
+  PUT https://restful-booker.herokuapp.com/booking/2815 [403 Forbidden, 755B, 230ms]
+  ✓  Response time < 3000 ms
+  ✓  Refused (403) - token only accepted as Cookie
+
+↳ A7 PATCH with wrong basic password
+  PATCH https://restful-booker.herokuapp.com/booking/2815 [403 Forbidden, 755B, 231ms]
+  ✓  Response time < 3000 ms
+  ✓  Status 403 - refused
+
+↳ A8 DELETE with no credentials
+  DELETE https://restful-booker.herokuapp.com/booking/2815 [403 Forbidden, 747B, 233ms]
+  ✓  Response time < 3000 ms
+  ✓  Status 403 - refused
+
+↳ A9 Booking still exists after refused calls
+  GET https://restful-booker.herokuapp.com/booking/2815 [200 OK, 914B, 220ms]
+  ✓  Response time < 3000 ms
+  ✓  Status 200
+  ✓  Name unchanged
+
+↳ A10 Cleanup - delete permission booking
+  DELETE https://restful-booker.herokuapp.com/booking/2815 [201 Created, 751B, 228ms]
+  ✓  Deleted (2xx)
+
+❏ 03 Positive, negative & edge
+↳ N1 Health check (ping)
+  GET https://restful-booker.herokuapp.com/ping [201 Created, 743B, 223ms]
+  ✓  Response time < 3000 ms
+  ✓  2xx
+  ┌
+  │ 'Ping ->', 201, 'Created'
+  └
+
+↳ N2 List booking ids
+  GET https://restful-booker.herokuapp.com/booking [200 OK, 36.69kB, 435ms]
+  ✓  Response time < 3000 ms
+  ✓  Content-Type is JSON
+  ✓  Status 200 and array
+
+↳ N3 Filter by name
+  GET https://restful-booker.herokuapp.com/booking?firstname=Patched&lastname=Updated [200 OK, 739B, 235ms]
+  ✓  Response time < 3000 ms
+  ✓  Status 200 and array
+
+↳ N4 Filter by dates
+  GET https://restful-booker.herokuapp.com/booking?checkin=2030-01-01&checkout=2030-01-05 [200 OK, 739B, 224ms]
+  ✓  Response time < 3000 ms
+  ✓  Status 200
+  ┌
+  │ 'Date filter returned', 0, 'ids'
+  └
+
+↳ N5 Get non-existent booking
+  GET https://restful-booker.herokuapp.com/booking/999999999 [404 Not Found, 767B, 231ms]
+  ✓  Response time < 3000 ms
+  ✓  Status 404
+
+↳ N6 Create - missing firstname
+  POST https://restful-booker.herokuapp.com/booking [500 Internal Server Error, 789B, 225ms]
+  ✓  Response time < 3000 ms
+  3. Client error 400 (not 500)
+  ┌
+  │ 'Missing firstname ->', 500, 'Internal Server Error'
+  └
+
+↳ N7 Create - totalprice is text
+  POST https://restful-booker.herokuapp.com/booking [200 OK, 930B, 227ms]
+  ✓  Response time < 3000 ms
+  4. Rejected with 400
+  ┌
+  │ 'totalprice=abc ->', 200, '{"bookingid":2888,"booking"
+  │ :{"firstname":"TypeTest","lastname":"Tester","totalpri
+  │ ce":null,"depositpaid":true,"bookingdates":{"checkin":
+  │ "2030-01-01","checkout":"2030-01-03"}}}'
+  └
+
+↳ N8 Create - checkout before checkin (SQL A1)
+  POST https://restful-booker.herokuapp.com/booking [200 OK, 951B, 223ms]
+  ✓  Response time < 3000 ms
+  5. Rejected with 400
+  ┌
+  │ 'checkout<checkin ->', 200, '{"bookingid":2892,"bookin
+  │ g":{"firstname":"DateTest","lastname":"Tester","totalp
+  │ rice":150,"depositpaid":true,"bookingdates":{"checkin"
+  │ :"2026-03-05","checkout":"2026-03-03"},"additionalneed
+  │ s":"Breakfast"}}'
+  └
+
+↳ N9 Create - zero total price (SQL A8/A11)
+  POST https://restful-booker.herokuapp.com/booking [200 OK, 950B, 228ms]
+  ✓  Response time < 3000 ms
+  6. Rejected with 400
+  ┌
+  │ 'totalprice=0 ->', 200, '{"bookingid":2897,"booking":{
+  │ "firstname":"PriceZero","lastname":"Tester","totalpric
+  │ e":0,"depositpaid":true,"bookingdates":{"checkin":"202
+  │ 7-02-23","checkout":"2027-02-25"},"additionalneeds":"B
+  │ reakfast"}}'
+  └
+
+↳ N10 Create - negative total price
+  POST https://restful-booker.herokuapp.com/booking [200 OK, 952B, 229ms]
+  ✓  Response time < 3000 ms
+  7. Rejected with 400
+  ┌
+  │ 'totalprice=-100 ->', 200, '{"bookingid":2903,"booking
+  │ ":{"firstname":"PriceNeg","lastname":"Tester","totalpr
+  │ ice":-100,"depositpaid":true,"bookingdates":{"checkin"
+  │ :"2027-02-23","checkout":"2027-02-25"},"additionalneed
+  │ s":"Breakfast"}}'
+  └
+
+↳ N11 Create - very long first name (300 chars)
+  POST https://restful-booker.herokuapp.com/booking [200 OK, 1.24kB, 226ms]
+  ✓  Response time < 3000 ms
+  ✓  Rejected (4xx) or stored without truncation
+  ┌
+  │ '300-char name ->', 200
+  └
+
+↳ N12 Create - Accept header XML
+  POST https://restful-booker.herokuapp.com/booking [200 OK, 1.2kB, 317ms]
+  ✓  Response time < 3000 ms
+  ┌
+  │ 'Accept xml ->', 200, 'text/html; charset=utf-8'
+  └
+  ✓  Responds (not 5xx)
+
+❏ 04 Website vs its own API (replayed from DevTools)
+↳ W1 Website booking - valid (replayed from DevTools)
+  POST https://automationintesting.online/ui-api/booking [201 Created, 928B, 884ms]
+  ✓  Response time < 3000 ms
+  ✓  201 Created
+
+↳ W2 Website booking - past dates (UI blocks these)
+  POST https://automationintesting.online/ui-api/booking [201 Created, 934B, 261ms]
+  ✓  Response time < 3000 ms
+  8. Rejected (4xx) like the UI
+  ┌
+  │ 'Past dates ->', 201, '{"bookingdates":{"checkin":"202
+  │ 6-11-01","checkout":"2026-11-03"},"bookingid":6,"depos
+  │ itpaid":false,"firstname":"Webtest","lastname":"Past",
+  │ "roomid":1}'
+  └
+
+↳ W3 Website booking - phone with letters
+  POST https://automationintesting.online/ui-api/booking [201 Created, 933B, 228ms]
+  ✓  Response time < 3000 ms
+  9. Rejected (400)
+  ┌
+  │ 'Phone letters ->', 201, '{"bookingdates":{"checkin":"
+  │ 2027-01-19","checkout":"2027-01-20"},"bookingid":8,"de
+  │ positpaid":false,"firstname":"Webtest","lastname":"Pho
+  │ ne","roomid":1}'
+  └
+
+↳ W4 Website booking - non-existent room
+  POST https://automationintesting.online/ui-api/booking [201 Created, 935B, 232ms]
+  ✓  Response time < 3000 ms
+ 10. Rejected (4xx)
+  ┌
+  │ 'Room 999999 ->', 201, '{"bookingdates":{"checkin":"20
+  │ 27-01-14","checkout":"2027-01-16"},"bookingid":9,"depo
+  │ sitpaid":false,"firstname":"Webtest","lastname":"NoRoo
+  │ m","roomid":999999}'
+  └
+
+↳ W5 Website booking - depositpaid true sent by guest
+  POST https://automationintesting.online/ui-api/booking [201 Created, 927B, 253ms]
+  ✓  Response time < 3000 ms
+  ┌
+  │ 'depositpaid=true from public form ->', 201, '{"bookin
+  │ gdates":{"checkin":"2027-01-24","checkout":"2027-01-25
+  │ "},"bookingid":10,"depositpaid":true,"firstname":"Webt
+  │ est","lastname":"Deposit","roomid":1}'
+  └
+ 11. Guest cannot set depositpaid (4xx or ignored)
+
+┌─────────────────────────┬─────────────────────┬────────────────────┐
+│                         │            executed │             failed │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│              iterations │                   1 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│                requests │                  34 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│            test-scripts │                  34 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│      prerequest-scripts │                   6 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│              assertions │                  82 │                 11 │
+├─────────────────────────┴─────────────────────┴────────────────────┤
+│ total run duration: 21.2s                                          │
+├────────────────────────────────────────────────────────────────────┤
+│ total data received: 39.77kB (approx)                              │
+├────────────────────────────────────────────────────────────────────┤
+│ average response time: 274ms [min: 215ms, max: 884ms, s.d.: 150ms] │
+└────────────────────────────────────────────────────────────────────┘
+
+   #  failure         detail                                                                                                            
+                                                                                                                                        
+ 01.  AssertionError  Error status (4xx) for bad credentials                                                                            
+                      expected 200 to be within 400..499                                                                                
+                      at assertion:2 in test-script                                                                                     
+                      inside "02 Authentication & permission / A1 Auth - wrong password"                                                
+                                                                                                                                        
+ 02.  AssertionError  Error status (4xx)                                                                                                
+                      expected 200 to be within 400..499                                                                                
+                      at assertion:2 in test-script                                                                                     
+                      inside "02 Authentication & permission / A2 Auth - empty body"                                                    
+                                                                                                                                        
+ 03.  AssertionError  Client error 400 (not 500)                                                                                        
+                      expected response to have status code 400 but got 500                                                             
+                      at assertion:1 in test-script                                                                                     
+                      inside "03 Positive, negative & edge / N6 Create - missing firstname"                                             
+                                                                                                                                        
+ 04.  AssertionError  Rejected with 400                                                                                                 
+                      expected response to have status code 400 but got 200                                                             
+                      at assertion:1 in test-script                                                                                     
+                      inside "03 Positive, negative & edge / N7 Create - totalprice is text"                                            
+                                                                                                                                        
+ 05.  AssertionError  Rejected with 400                                                                                                 
+                      expected response to have status code 400 but got 200                                                             
+                      at assertion:1 in test-script                                                                                     
+                      inside "03 Positive, negative & edge / N8 Create - checkout before checkin (SQL A1)"                              
+                                                                                                                                        
+ 06.  AssertionError  Rejected with 400                                                                                                 
+                      expected response to have status code 400 but got 200                                                             
+                      at assertion:1 in test-script                                                                                     
+                      inside "03 Positive, negative & edge / N9 Create - zero total price (SQL A8/A11)"                                 
+                                                                                                                                        
+ 07.  AssertionError  Rejected with 400                                                                                                 
+                      expected response to have status code 400 but got 200                                                             
+                      at assertion:1 in test-script                                                                                     
+                      inside "03 Positive, negative & edge / N10 Create - negative total price"                                         
+                                                                                                                                        
+ 08.  AssertionError  Rejected (4xx) like the UI                                                                                        
+                      expected 201 to be within 400..499                                                                                
+                      at assertion:1 in test-script                                                                                     
+                      inside "04 Website vs its own API (replayed from DevTools) / W2 Website booking - past dates (UI blocks these)"   
+                                                                                                                                        
+ 09.  AssertionError  Rejected (400)                                                                                                    
+                      expected response to have status code 400 but got 201                                                             
+                      at assertion:1 in test-script                                                                                     
+                      inside "04 Website vs its own API (replayed from DevTools) / W3 Website booking - phone with letters"             
+                                                                                                                                        
+ 10.  AssertionError  Rejected (4xx)                                                                                                    
+                      expected 201 to be within 400..499                                                                                
+                      at assertion:1 in test-script                                                                                     
+                      inside "04 Website vs its own API (replayed from DevTools) / W4 Website booking - non-existent room"              
+                                                                                                                                        
+ 11.  AssertionError  Guest cannot set depositpaid (4xx or ignored)                                                                     
+                      expected 201 to not deeply equal 201                                                                              
+                      at assertion:1 in test-script                                                                                     
+                      inside "04 Website vs its own API (replayed from DevTools) / W5 Website booking - depositpaid true sent by guest" 
