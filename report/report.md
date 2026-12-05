@@ -6,7 +6,6 @@
 > **How to use this draft (delete this box before exporting to PDF)**
 > - Sections marked **✍️ FILL** need your own testing results. Do not leave any placeholder text in the final PDF.
 > - Sections marked **✅ DRAFT** are written. Read them, change anything that doesn't match what you saw on the site, and make sure you can explain every line in the interview.
-> - Part 5 (SQL) results come from running `sql/queries.sql`. Re-run it yourself on db-fiddle and save screenshots in `evidence/`.
 
 ---
 
@@ -16,7 +15,7 @@
 |---|---|
 | Website | https://automationintesting.online (public shared instance; not run locally) |
 | API | https://restful-booker.herokuapp.com (docs: /apidoc/index.html) |
-| SQL | db-fiddle.com, PostgreSQL <version> |
+| SQL | db-fiddle.com, PostgreSQL 18: https://www.db-fiddle.com/f/3JtGxMBZNmWGV3Gd5waM91/0 |
 | Browser | Chrome <version> (also Firefox <version> for compatibility checks) |
 | OS / device | Windows <10/11>, laptop <resolution>; Chrome DevTools device mode for mobile |
 | API tool | Postman <version> |
@@ -194,7 +193,7 @@ Ideas to check (verify each one yourself and only report what you actually obser
 ---
 
 ## Part 5: SQL data verification (summary)
-Full queries, with a one-line explanation each, are in `sql/queries.sql`. Outputs below were produced on PostgreSQL. Screenshots: `evidence/SQL-*.png`.
+Full queries, with a one-line explanation each, are in `sql/queries.sql`. Outputs below were produced on PostgreSQL 18. The full output of every query is in `evidence/SQL-output.txt`, and the fiddle can be rerun at https://www.db-fiddle.com/f/3JtGxMBZNmWGV3Gd5waM91/0.
 
 ### 5.1 Required queries (key results)
 - **Q1 confirmed bookings per room:** all 7 rooms listed. Rooms 5 and 7 show 0. Room 4 shows 2 bookings / 40,500 with a case-insensitive match, but only 1 / 19,500 with a strict match, because booking 8's status is `'Confirmed'`. A report would silently lose 21,000 of revenue.
@@ -267,7 +266,7 @@ Required mix: ≥2 API, ≥1 data, ≥2 non-obvious (state, admin ↔ public, UI
 - **Expected:** At most one non-cancelled booking per room per night, and at most one captured charge per booking. **Source of expectation:** the basic business rule of a hotel (a room can't hold two parties), the product's own availability check on the public site, and the booking's `totalprice` field.
 - **Severity:** Critical. A guest arrives to an occupied room, and another guest is overcharged 7,500. This causes direct financial and reputational damage and needs manual refunds.
 - **Priority:** P1. It hits the core flow (booking and payment), it can happen again with every concurrent booking, and it's not visible to the owner until the guest arrives.
-- **Evidence:** `evidence/SQL-A6-overlap.png`, `evidence/SQL-A12-duplicate-payment.png`
+- **Evidence:** `evidence/SQL-output.txt` (queries A6, A12, A13), fiddle: https://www.db-fiddle.com/f/3JtGxMBZNmWGV3Gd5waM91/0
   ```
    booking_a | booking_b | room_id |    a_in    |   a_out    |    b_in    |   b_out
   -----------+-----------+---------+------------+------------+------------+------------
@@ -286,7 +285,7 @@ Required mix: ≥2 API, ≥1 data, ≥2 non-obvious (state, admin ↔ public, UI
 - **Actual:** Booking 3: checkin 2026-03-05, checkout 2026-03-03 (−2 nights), totalprice 8,000. Booking 4: checkin = checkout = 2026-03-20 (0 nights), totalprice 3,800.
 - **Expected:** checkout strictly after checkin, and total = nights × price. Source: the meaning of a stay, and the pricing rule implied by `price_per_night`.
 - **Severity:** High. Guests are charged for impossible stays, and occupancy and revenue reports are wrong. **Priority:** P2. Data is corrupt, but the guest can be refunded manually.
-- **Evidence:** `evidence/SQL-A1-A2-dates.png`. ✍️ Add the result of the same request against Restful-booker from 5.3.
+- **Evidence:** `evidence/SQL-output.txt` (queries A1, A2, A11). ✍️ Add the result of the same request against Restful-booker from 5.3.
 
 ### BUG-API-01 … BUG-WEB-04 ✍️ FILL using this template
 - **Title:**

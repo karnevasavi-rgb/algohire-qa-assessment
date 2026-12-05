@@ -1,6 +1,8 @@
 -- =====================================================================
 -- Part 5: SQL data verification
--- Engine : PostgreSQL (run on db-fiddle.com / dbfiddle.uk)
+-- Engine : PostgreSQL 18
+-- Fiddle : https://www.db-fiddle.com/f/3JtGxMBZNmWGV3Gd5waM91/0
+-- Output : evidence/SQL-output.txt (every query with its result)
 -- "Now"  : 2026-03-01 00:00
 -- Convention used throughout: a stay occupies nights [checkin, checkout)
 --   i.e. the checkout day is free again (guest leaves that morning).

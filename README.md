@@ -24,7 +24,9 @@
 |---|---|
 | OS / device | Windows <version>, laptop <resolution> |
 | Browsers | Chrome <version>, Firefox <version>; Chrome DevTools mobile emulation |
-| Tools | Postman <version>, db-fiddle (PostgreSQL <version>), Playwright <version> |
+| Tools | Postman <version>, db-fiddle (PostgreSQL 18), Playwright <version> |
+| SQL fiddle | https://www.db-fiddle.com/f/3JtGxMBZNmWGV3Gd5waM91/0 (schema + queries, re-runnable) |
+| SQL output | [evidence/SQL-output.txt](evidence/SQL-output.txt) – every query with its result, produced by running `sql/queries.sql` with psql on PostgreSQL 18.7 |
 | Test dates | 5–6 December 2026, IST |
 
 ## Evidence naming
