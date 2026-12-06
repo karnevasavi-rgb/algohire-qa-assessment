@@ -1,7 +1,7 @@
 # Algohire QA Engineer – Take-home Assessment
 
 **Candidate:** Vasavi Karne
-**Walkthrough video (≤ 3 min):** <Google Drive / Loom link – view access on>
+**Walkthrough video (≤ 3 min):** https://www.loom.com/share/58abf4e73dc74ab5b4ca09f99692deea
 
 ## Index
 | # | Deliverable | Location |
